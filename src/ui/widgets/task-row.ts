@@ -1,5 +1,6 @@
 import type { Subject, Task } from '@/domain/types';
 import { completeTask, uncompleteTask } from '@/domain/tasks';
+import { escapeHtml, sanitizeColor } from '@/ui/sanitize';
 
 export interface TaskRowDeps {
   getSubject: (id: string | null) => Subject | undefined;
@@ -14,7 +15,7 @@ export function renderTaskRow(task: Task, deps: TaskRowDeps): HTMLElement {
   row.dataset.taskId = task.id;
 
   const subject = deps.getSubject(task.subjectId);
-  const subjectColor = subject?.color ?? '#888';
+  const subjectColor = subject ? sanitizeColor(subject.color) : '#888';
 
   row.innerHTML = `
     <input type="checkbox" class="task-row__check" aria-label="Toggle complete" ${task.completedAt !== null ? 'checked' : ''} />
@@ -43,10 +44,4 @@ export function renderTaskRow(task: Task, deps: TaskRowDeps): HTMLElement {
   });
 
   return row;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[ch]!));
 }

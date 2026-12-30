@@ -8,6 +8,7 @@ import { renderDonut } from '@/ui/widgets/charts/donut';
 import { mountWeeklyFocusLine } from '@/ui/widgets/charts/line-uplot';
 import { renderHourHistogram } from '@/ui/widgets/charts/histogram';
 import { startOfDay, addDays } from '@/domain/dates';
+import { escapeHtml, sanitizeColor } from '@/ui/sanitize';
 
 export function renderStats(host: HTMLElement, store: Store, _router: Router): () => void {
   host.innerHTML = `
@@ -78,7 +79,7 @@ export function renderStats(host: HTMLElement, store: Store, _router: Router): (
       ? `<div class="empty-state">Add subjects and complete some sessions to populate.</div>`
       : `<ol class="leaderboard">${rows.map(r => `
           <li>
-            <span class="dot" style="background:${r.subject.color}"></span>
+            <span class="dot" style="background:${sanitizeColor(r.subject.color)}"></span>
             <span class="lb__name">${escapeHtml(r.subject.name)}</span>
             <span class="lb__focus">${Math.round(r.focusMinutes)} min</span>
             <span class="lb__rate">${Math.round(r.completionRate * 100)}% done</span>
@@ -94,14 +95,10 @@ function ensureCard(grid: HTMLElement, id: string, title: string): HTMLElement {
     card = document.createElement('div');
     card.className = 'card';
     card.setAttribute('data-card', id);
-    card.innerHTML = `<h3>${title}</h3><div class="card__body"></div>`;
+    card.innerHTML = `<h3>${escapeHtml(title)}</h3><div class="card__body"></div>`;
     grid.appendChild(card);
   }
   return card;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 }
 
 function renderKpis(host: HTMLElement, store: Store): void {

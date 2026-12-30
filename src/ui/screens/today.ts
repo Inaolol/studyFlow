@@ -7,6 +7,7 @@ import { subjectsById } from '@/domain/subjects';
 import type { Subject, Task } from '@/domain/types';
 import { openTaskModal } from './today.modal';
 import { toast } from '@/ui/toast';
+import { escapeHtml, sanitizeColor } from '@/ui/sanitize';
 
 const SECTION_BLURB: Record<string, string> = {
   next7: "Heads up — what's coming.",
@@ -93,8 +94,8 @@ function renderSidebar(
     <div class="sb-section-title">Subjects</div>
     ${subjects.map(s => `
       <button class="sb-link${current.type === 'subject' && current.subjectId === s.id ? ' active' : ''}"
-              data-subject-id="${s.id}" type="button">
-        <span class="subj-dot" style="background:${s.color}"></span>
+              data-subject-id="${escapeHtml(s.id)}" type="button">
+        <span class="subj-dot" style="background:${sanitizeColor(s.color)}"></span>
         <span>${escapeHtml(s.name)}</span>
         <span class="count">${subjectOpen.get(s.id) ?? 0}</span>
       </button>
@@ -190,7 +191,7 @@ function renderMain(
         <span class="count">${filtered.length}</span>
       </h3>
       <div class="row gap-3">
-        <input id="task-search" type="search" class="task-search" placeholder="Search" aria-label="Search tasks" value="${escapeAttr(q)}" />
+        <input id="task-search" type="search" class="task-search" placeholder="Search" aria-label="Search tasks" value="${escapeHtml(q)}" />
         <button class="btn btn-ghost btn-sm" id="add-task" type="button">
           ${iconPlus()}
           <span>Add</span>
@@ -349,9 +350,10 @@ function renderGroupedList(tasks: Task[], sb: Record<string, Subject>): string {
 
 function taskRow(t: Task, sb: Record<string, Subject>): string {
   const subject = t.subjectId ? sb[t.subjectId] : undefined;
+  const safeColor = subject ? sanitizeColor(subject.color) : '';
   const done = t.completedAt !== null;
   return `
-    <div class="task${done ? ' done' : ''}" data-task-id="${t.id}">
+    <div class="task${done ? ' done' : ''}" data-task-id="${escapeHtml(t.id)}">
       <div class="priority-flag${done ? ' low' : ''}"></div>
       <button class="task-main" type="button">
         <span class="check${done ? ' checked' : ''}" aria-hidden="true"></span>
@@ -365,8 +367,8 @@ function taskRow(t: Task, sb: Record<string, Subject>): string {
         </span>
       </button>
       ${subject ? `
-        <span class="task-subj-tag" style="color:${subject.color};background:color-mix(in srgb, ${subject.color} 8%, transparent)">
-          <span class="subj-dot" style="background:${subject.color}"></span>
+        <span class="task-subj-tag" style="color:${safeColor};background:color-mix(in srgb, ${safeColor} 8%, transparent)">
+          <span class="subj-dot" style="background:${safeColor}"></span>
           ${escapeHtml(subject.name)}
         </span>
       ` : '<span></span>'}
@@ -408,14 +410,6 @@ function titleFor(filter: TaskFilter, subjects: Subject[], today: number): { tit
 
 function shortDate(epoch: number): string {
   return new Date(epoch).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
-}
-
-function escapeAttr(s: string): string {
-  return escapeHtml(s);
 }
 
 function iconClock(size = 16): string {

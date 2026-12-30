@@ -90,10 +90,20 @@ export function renderSettings(host: HTMLElement, store: Store, _router: Router)
         fileInput.value = '';
         return;
       }
-      const current = localStorage.getItem(NEW_KEY) ?? '';
-      if (current) localStorage.setItem(`studyflow:backup-${Date.now()}`, current);
+      let backupFailed = false;
+      try {
+        const current = localStorage.getItem(NEW_KEY) ?? '';
+        if (current) localStorage.setItem(`studyflow:backup-${Date.now()}`, current);
+      } catch (err) {
+        backupFailed = true;
+        console.warn('Failed to back up StudyFlow state before import', err);
+      }
       replaceStore(store, result.state);
-      toast('Data imported successfully');
+      toast(
+        backupFailed
+          ? 'Data imported (backup skipped — local storage is full)'
+          : 'Data imported successfully',
+      );
       fileInput.value = '';
     };
     reader.onerror = () => {
@@ -150,8 +160,13 @@ function readForm(form: HTMLFormElement, prev: Settings): Settings {
 }
 
 function setRadio(form: HTMLFormElement, name: string, value: string): void {
-  const el = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`);
-  if (el) el.checked = true;
+  const inputs = form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`);
+  for (const el of inputs) {
+    if (el.value === value) {
+      el.checked = true;
+      break;
+    }
+  }
 }
 
 function setNum(form: HTMLFormElement, name: string, value: number): void {

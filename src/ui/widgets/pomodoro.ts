@@ -3,6 +3,7 @@ import type { Store } from '@/domain/store';
 import { remainingMs, isComplete, nextKind } from '@/domain/pomodoro';
 import { buildSession } from '@/domain/sessions';
 import { toast } from '@/ui/toast';
+import { escapeHtml } from '@/ui/sanitize';
 
 export function mountPomodoro(host: HTMLElement, store: Store): () => void {
   const node = document.createElement('aside');
@@ -39,7 +40,7 @@ export function mountPomodoro(host: HTMLElement, store: Store): () => void {
     node.classList.add('is-active');
     const task = a.taskId ? store.tasks().find(t => t.id === a.taskId) : null;
     node.innerHTML = `
-      <div class="pomodoro__label">${a.kind.replace('-', ' ')}${task ? ` · ${escape(task.title)}` : ''}</div>
+      <div class="pomodoro__label">${escapeHtml(a.kind.replace('-', ' '))}${task ? ` · ${escapeHtml(task.title)}` : ''}</div>
       <div class="pomodoro__clock" role="timer" aria-live="off">${fmtClock(remainingMs(a, Date.now()))}</div>
       <div class="pomodoro__controls">
         <button data-act="pause" aria-pressed="${a.paused}">${a.paused ? 'Resume' : 'Pause'}</button>
@@ -150,8 +151,4 @@ export function recoverActive(store: Store): void {
     }
     store.active.set(null);
   }
-}
-
-function escape(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 }

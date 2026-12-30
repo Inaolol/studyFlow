@@ -23,12 +23,19 @@ export interface Router {
 export function createRouter(): Router {
   const current = signal<Route>(parseRoute(location.hash));
   window.addEventListener('hashchange', () => {
-    current.set(parseRoute(location.hash));
+    const next = parseRoute(location.hash);
+    if (next.name !== current().name) current.set(next);
   });
   return {
     current,
     navigate: (name: RouteName) => {
-      location.hash = name === 'home' ? '/' : `/${name}`;
+      const targetHash = name === 'home' ? '#/' : `#/${name}`;
+      if (location.hash !== targetHash) {
+        location.hash = name === 'home' ? '/' : `/${name}`;
+      }
+      if (current().name !== name) {
+        current.set({ name });
+      }
     },
   };
 }
