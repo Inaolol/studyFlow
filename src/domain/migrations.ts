@@ -6,6 +6,8 @@ import {
   type Task,
 } from './types';
 import { parseISODate } from './dates';
+import { sanitizeColor } from './color';
+import { isValidPersistedState } from './io';
 
 export const LEGACY_KEY = 'studyflow_static_v1';
 export const NEW_KEY = 'studyflow:v1';
@@ -18,7 +20,7 @@ export function loadAndMigrate(now: Now = () => Date.now()): PersistedState {
   if (rawNew !== null) {
     try {
       const parsed = JSON.parse(rawNew) as unknown;
-      if (isValidState(parsed)) return parsed;
+      if (isValidPersistedState(parsed)) return parsed;
       backup(NEW_KEY, rawNew, now());
     } catch {
       backup(NEW_KEY, rawNew, now());
@@ -61,7 +63,7 @@ function migrateLegacy(raw: unknown, now: number): PersistedState {
     .map(s => ({
       id: String(s.id),
       name: typeof s.name === 'string' ? s.name : '',
-      color: typeof s.color === 'string' ? s.color : '#888888',
+      color: typeof s.color === 'string' ? sanitizeColor(s.color) : '#888888',
       createdAt: now,
     }));
 
@@ -93,13 +95,6 @@ function migrateLegacy(raw: unknown, now: number): PersistedState {
     settings: DEFAULT_SETTINGS,
     active: null,
   };
-}
-
-function isValidState(x: unknown): x is PersistedState {
-  if (!isObject(x)) return false;
-  if (x.schemaVersion !== CURRENT_SCHEMA_VERSION) return false;
-  return Array.isArray(x.subjects) && Array.isArray(x.tasks)
-    && Array.isArray(x.sessions) && isObject(x.settings);
 }
 
 function isObject(x: unknown): x is Record<string, unknown> {

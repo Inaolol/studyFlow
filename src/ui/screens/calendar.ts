@@ -4,6 +4,7 @@ import type { Router } from '@/ui/router';
 import type { Subject, Task } from '@/domain/types';
 import { startOfDay, addDays, startOfWeek } from '@/domain/dates';
 import { subjectsById } from '@/domain/subjects';
+import { escapeHtml, sanitizeColor } from '@/ui/sanitize';
 
 export function renderCalendar(host: HTMLElement, store: Store, _router: Router): () => void {
   const weekStart = signal(startOfWeek(Date.now(), store.settings().weekStartsOn));
@@ -98,7 +99,7 @@ function render(host: HTMLElement, store: Store, ws: number, h: CalendarHandlers
     <div class="legend">
       ${store.subjects().map(s => `
         <div class="legend-item">
-          <span class="subj-dot" style="background:${s.color};width:12px;height:12px"></span>
+          <span class="subj-dot" style="background:${sanitizeColor(s.color)};width:12px;height:12px"></span>
           <span>${escapeHtml(s.name)}</span>
         </div>
       `).join('')}
@@ -151,10 +152,10 @@ function dayCell(
       <div style="flex:1;display:flex;flex-direction:column;min-height:0">
         ${ordered.map(t => {
           const subj = t.subjectId ? sb[t.subjectId] : undefined;
-          const color = subj?.color ?? '#888';
+          const color = subj ? sanitizeColor(subj.color) : '#888';
           return `
             <div class="day-task${t.completedAt !== null ? ' done' : ''}"
-                 data-task-id="${t.id}"
+                 data-task-id="${escapeHtml(t.id)}"
                  style="--task-color:${color}">
               ${subj ? `<div class="dt-subj">${escapeHtml(subj.name)}</div>` : ''}
               <div class="dt-title">${escapeHtml(t.title)}</div>
@@ -167,8 +168,4 @@ function dayCell(
       </div>
     </div>
   `;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 }

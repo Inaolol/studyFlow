@@ -2,6 +2,7 @@ import { openModal } from '@/ui/widgets/modal';
 import type { Store } from '@/domain/store';
 import type { Task } from '@/domain/types';
 import { parseISODate, toISODate, startOfDay } from '@/domain/dates';
+import { escapeHtml } from '@/ui/sanitize';
 
 export function openTaskModal(opts: { store: Store }): void {
   const { store } = opts;
@@ -14,7 +15,7 @@ export function openTaskModal(opts: { store: Store }): void {
     <label>Subject
       <select name="subjectId">
         <option value="">— none —</option>
-        ${subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}
+        ${subjects.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`).join('')}
       </select>
     </label>
     <label>Due date<input name="due" type="date" value="${toISODate(Date.now())}" /></label>

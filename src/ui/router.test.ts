@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { parseRoute, type Route } from './router';
+import { createRouter, parseRoute, type Route } from './router';
 
 describe('parseRoute', () => {
   beforeEach(() => {
@@ -29,5 +29,24 @@ describe('parseRoute — phase 2', () => {
   });
   it('routes #/stats to stats', () => {
     expect(parseRoute('#/stats')).toEqual({ name: 'stats' });
+  });
+});
+
+describe('createRouter', () => {
+  beforeEach(() => {
+    location.hash = '';
+  });
+
+  it('updates current route synchronously on navigate', () => {
+    const router = createRouter();
+    expect(router.current().name).toBe('home');
+
+    router.navigate('today');
+    expect(router.current().name).toBe('today');
+    expect(location.hash).toBe('#/today');
+
+    router.navigate('home');
+    expect(router.current().name).toBe('home');
+    expect(location.hash).toBe('#/');
   });
 });

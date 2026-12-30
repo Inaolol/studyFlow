@@ -4,6 +4,7 @@ import type { Router } from '@/ui/router';
 import type { Subject, Task } from '@/domain/types';
 import { SUBJECT_PALETTE } from '@/domain/types';
 import { openModal } from '@/ui/widgets/modal';
+import { escapeHtml, sanitizeColor } from '@/ui/sanitize';
 
 export function renderSubjects(host: HTMLElement, store: Store, _router: Router): () => void {
   host.innerHTML = `<main class="main subjects-main"></main>`;
@@ -68,7 +69,7 @@ function subjectCard(s: Subject, tasks: Task[]): string {
     .reduce((sum, t) => sum + (t.estimatedMinutes ?? 0), 0);
 
   return `
-    <article class="subj-card" style="--subject-color:${s.color}">
+    <article class="subj-card" style="--subject-color:${sanitizeColor(s.color)}">
       <div class="top-bar"></div>
       <div class="code">${escapeHtml(s.id.slice(0, 6).toUpperCase())}</div>
       <h3>${escapeHtml(s.name)}</h3>
@@ -149,8 +150,4 @@ function iconPlus(size = 14): string {
 
 function shortDate(epoch: number): string {
   return new Date(epoch).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
 }

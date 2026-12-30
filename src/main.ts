@@ -9,6 +9,7 @@ import { renderStats } from '@/ui/screens/stats';
 import { renderSettings } from '@/ui/screens/settings';
 import { mountPomodoro, recoverActive } from '@/ui/widgets/pomodoro';
 import { installShortcuts } from '@/ui/shortcuts';
+import { installHeaderActions, syncHeaderActiveLink } from '@/ui/header';
 import { helpOverlay } from '@/ui/widgets/help-overlay';
 import { openTaskModal } from '@/ui/screens/today.modal';
 import type { Route, Router } from '@/ui/router';
@@ -37,26 +38,53 @@ themeMql.addEventListener('change', () => { store.settings.set({ ...store.settin
 reduceMql.addEventListener('change', () => { store.settings.set({ ...store.settings() }); });
 
 let dispose: (() => void) | null = null;
+const header = document.getElementById('site-header');
 
 effect(() => {
   const route = router.current();
   if (dispose) { dispose(); dispose = null; }
   dispose = mountRoute(route, store, router, root);
+  if (header) syncHeaderActiveLink(header, route.name);
 });
 
 mountPomodoro(document.body, store);
 recoverActive(store);
 
 helpOverlay.mount();
+
+const startPlanning = (): void => {
+  router.navigate('today');
+};
+
+const newTask = (): void => {
+  if (router.current().name !== 'today') router.navigate('today');
+  openTaskModal({ store });
+};
+
+const focusSearch = (): void => {
+  const tryFocus = (): boolean => {
+    const input = document.querySelector<HTMLInputElement>('#task-search');
+    if (!input) return false;
+    input.focus();
+    return true;
+  };
+  if (router.current().name !== 'today') {
+    router.navigate('today');
+    queueMicrotask(() => {
+      if (!tryFocus()) requestAnimationFrame(() => { tryFocus(); });
+    });
+  } else {
+    tryFocus();
+  }
+};
+
+if (header) {
+  installHeaderActions(header, { startPlanning, newTask, focusSearch });
+}
+
 installShortcuts(router, {
-  newTask: () => {
-    if (router.current().name !== 'today') router.navigate('today');
-    openTaskModal({ store });
-  },
-  focusSearch: () => {
-    if (router.current().name !== 'today') router.navigate('today');
-    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('#task-search')?.focus());
-  },
+  newTask,
+  focusSearch,
   toggleHelp: () => helpOverlay.toggle(),
 });
 
